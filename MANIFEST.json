@@ -1,0 +1,67 @@
+[
+  {
+    "path": ".gitignore",
+    "bytes": 60,
+    "sha256": "b0f42693d6654db908202f2bd10e50e40a4ae2d56e1aaba2aab46b3697978c0c"
+  },
+  {
+    "path": "README.md",
+    "bytes": 4707,
+    "sha256": "23a8bf06159586adb6df49aae72d2e55b42a88053951c0a14dae64b07a42c9ef"
+  },
+  {
+    "path": "config.sample.php",
+    "bytes": 690,
+    "sha256": "94541dbf781686c25568248662733999e4954b7f58b052e260387df20d3fc212"
+  },
+  {
+    "path": "database/schema.sql",
+    "bytes": 6659,
+    "sha256": "b795c723b2f83a9edaf8a60c2bf96e09da5d01ccbfd447011ff41d6c568db9d2"
+  },
+  {
+    "path": "docs/FEATURES.md",
+    "bytes": 1618,
+    "sha256": "4d9a48224f1b77b4409bcbcb1c2ea9b4031bab6baf18490b0055fa880bb7c287"
+  },
+  {
+    "path": "docs/INSPECTION.md",
+    "bytes": 1576,
+    "sha256": "9019decf3bef2b4d5aa286f3cdf807d30e555514192d8f1d5db944701faf3c85"
+  },
+  {
+    "path": "docs/INSTALL.md",
+    "bytes": 2869,
+    "sha256": "4621e3018824a773ce23abc5d9b8f51df1d097687aed12c2abc4900dd633ea20"
+  },
+  {
+    "path": "docs/SECURITY.md",
+    "bytes": 1672,
+    "sha256": "c6b050d19f39143e1c9ce869abc280c00d025ed033856ed62cb3d3e846d4ab55"
+  },
+  {
+    "path": "public/.htaccess",
+    "bytes": 156,
+    "sha256": "caa42cc115950b5df8df94057d88d2a50ef101a9e5daebf99f05918560ec248a"
+  },
+  {
+    "path": "public/assets/app.js",
+    "bytes": 12686,
+    "sha256": "28bf283c73e4bf8862451d480ab71dad3c3043bc5d0883d785dc34dc05c31da9"
+  },
+  {
+    "path": "public/assets/style.css",
+    "bytes": 2573,
+    "sha256": "ad020f70cf5e2baa5cdfa3d39c69ac6598a6c753dcb407f1d5d77431fbda31f7"
+  },
+  {
+    "path": "public/index.php",
+    "bytes": 19236,
+    "sha256": "05a1a4e3e912fc4e52005a30b39b705e92949e3eb63a9d8abaa34055df02ef0e"
+  },
+  {
+    "path": "storage/.gitkeep",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]
