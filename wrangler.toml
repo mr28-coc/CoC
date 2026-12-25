@@ -1,8 +1,8 @@
-name = "coc-session-chat"
+name = "coc-cf"
 main = "src/index.ts"
 compatibility_date = "2026-12-25"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "REPLACE_WITH_YOUR_D1_DATABASE_NAME"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_name = "coc"
+database_id = "672e3691-a045-4e20-9451-4f84bb8d4775"
