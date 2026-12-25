@@ -1,26 +1,38 @@
 
 <?php
+// このファイルを config.php にコピーし、public/ の外に置いてください。
+// Supabase Secret keyはサーバー専用です。
+// GitHubやブラウザ、公開ディレクトリに絶対に置かないでください。
+
 return [
-    // SupabaseのProject URL
+    // SupabaseプロジェクトURL
     'supabase_url' => 'https://YOUR-PROJECT-REF.supabase.co',
 
-    // Supabaseのservice_role key
-    'supabase_service_role_key' => 'YOUR_SUPABASE_SERVICE_ROLE_KEY',
+    // Supabase DashboardのSecret keysにあるdefaultキー
+    'supabase_secret_key' => 'YOUR_SUPABASE_SECRET_KEY',
 
-    // 共通パスワードのハッシュ（初期設定時に別途準備）
+    // 共通パスワードのハッシュ
+    // 初期設定後に管理画面で表示されたハッシュを設定します。
     'common_password_hash' => '',
 
-    // アプリケーション用のランダムな秘密鍵
-    'app_secret' => 'ここに64文字以上のランダムな値',
+    // アプリケーション内部で使用する秘密鍵
+    // 64文字以上のランダムな値を設定してください。
+    'app_secret' => 'REPLACE_WITH_AT_LEAST_64_RANDOM_CHARACTERS',
 
-    // Cloudflare Worker
+    // Cloudflare Worker URL
     'worker_url' => 'https://coc-cf.cocmr.workers.dev/',
 
-    // Cloudflareに登録したPHP_WORKER_SECRETと完全に同じ値
-    'worker_secret' => 'Cloudflareに登録した200文字超の秘密鍵',
+    // Cloudflare Worker側のPHP_WORKER_SECRETと同じ値
+    // 32文字以上のランダムな値を設定してください。
+    'worker_secret' => 'REPLACE_WITH_THE_SAME_PHP_WORKER_SECRET',
 
+    // アプリ名
     'app_name' => 'CoC Session Web',
+
+    // 将来の画像アップロード用設定
     'upload_bucket' => 'coc-uploads',
     'upload_max_bytes' => 5 * 1024 * 1024,
+
+    // タイムゾーン
     'timezone' => 'Asia/Tokyo',
 ];
