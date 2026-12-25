@@ -1,18 +1,18 @@
 [
   {
     "path": ".gitignore",
-    "bytes": 60,
-    "sha256": "b0f42693d6654db908202f2bd10e50e40a4ae2d56e1aaba2aab46b3697978c0c"
+    "bytes": 81,
+    "sha256": "78427e9e8ce6b049d0c3a5c539c88bbf1ad3234e60ad0c86647d7ca903146b0b"
   },
   {
     "path": "README.md",
-    "bytes": 4707,
-    "sha256": "23a8bf06159586adb6df49aae72d2e55b42a88053951c0a14dae64b07a42c9ef"
+    "bytes": 3666,
+    "sha256": "2a349b179386f21be394e1e7d8fd48d8c21130f9b66e35e533cb330c71a4beac"
   },
   {
     "path": "config.sample.php",
-    "bytes": 690,
-    "sha256": "94541dbf781686c25568248662733999e4954b7f58b052e260387df20d3fc212"
+    "bytes": 1286,
+    "sha256": "a891a24235aeecd8d8afc355fa53427e7e3c51dee357bd94c9c383689ca8981a"
   },
   {
     "path": "database/schema.sql",
@@ -20,24 +20,29 @@
     "sha256": "b795c723b2f83a9edaf8a60c2bf96e09da5d01ccbfd447011ff41d6c568db9d2"
   },
   {
+    "path": "docs/CHANGELOG.md",
+    "bytes": 999,
+    "sha256": "95b0e4c23188c0f5f6ddc91d28ec75f5e11da202c404fd0473a81cf9adffc093"
+  },
+  {
     "path": "docs/FEATURES.md",
-    "bytes": 1618,
-    "sha256": "4d9a48224f1b77b4409bcbcb1c2ea9b4031bab6baf18490b0055fa880bb7c287"
+    "bytes": 1581,
+    "sha256": "9f23f4d87284bfd91f899aa40950443a896d901a8b1ce5b2873f189437c95330"
   },
   {
     "path": "docs/INSPECTION.md",
-    "bytes": 1576,
-    "sha256": "9019decf3bef2b4d5aa286f3cdf807d30e555514192d8f1d5db944701faf3c85"
+    "bytes": 2377,
+    "sha256": "9a705bc490c50dcf45e377bcf23b2d498f4c21161db734f1dd1f5c07fe963638"
   },
   {
     "path": "docs/INSTALL.md",
-    "bytes": 2869,
-    "sha256": "4621e3018824a773ce23abc5d9b8f51df1d097687aed12c2abc4900dd633ea20"
+    "bytes": 3897,
+    "sha256": "188c866cf5ba918d7879d126ff8217f01d73de44beb4126df7241a7b686407c7"
   },
   {
     "path": "docs/SECURITY.md",
-    "bytes": 1672,
-    "sha256": "c6b050d19f39143e1c9ce869abc280c00d025ed033856ed62cb3d3e846d4ab55"
+    "bytes": 2598,
+    "sha256": "8c3901536831da5370c4c007ef432ec913f3264992eee87f7f80affe6a58a535"
   },
   {
     "path": "public/.htaccess",
@@ -46,8 +51,8 @@
   },
   {
     "path": "public/assets/app.js",
-    "bytes": 12686,
-    "sha256": "28bf283c73e4bf8862451d480ab71dad3c3043bc5d0883d785dc34dc05c31da9"
+    "bytes": 14883,
+    "sha256": "43fe007f2236fcdbd8f314fb7165e7b7dad0b527b06e589a66a54f419a629267"
   },
   {
     "path": "public/assets/style.css",
@@ -56,12 +61,27 @@
   },
   {
     "path": "public/index.php",
-    "bytes": 19236,
-    "sha256": "05a1a4e3e912fc4e52005a30b39b705e92949e3eb63a9d8abaa34055df02ef0e"
+    "bytes": 22956,
+    "sha256": "c07ba55f3fa649e1c2aada47578b92cb0cf71f56117b4cd573be5fbd982e6218"
+  },
+  {
+    "path": "src/index.ts",
+    "bytes": 15359,
+    "sha256": "9a272dadfa917746ae4fb29c5f1fd74a9b4ab1a78ddf5a84a471337840bf235a"
   },
   {
     "path": "storage/.gitkeep",
     "bytes": 0,
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "worker/schema.sql",
+    "bytes": 4231,
+    "sha256": "fc71e3e8f347f7beb63326b6827a53f4609ff3d34168fabd66d1385474679555"
+  },
+  {
+    "path": "wrangler.toml",
+    "bytes": 217,
+    "sha256": "ddf1919738153d0c34102d140f4c41264d6e78295771f14132dcd756b34e00ba"
   }
 ]

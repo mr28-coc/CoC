@@ -106,6 +106,67 @@ function safe_text($v, int $max=4000): string {
     if (mb_strlen($s)>$max) throw new RuntimeException('入力文字数が上限を超えています。');
     return $s;
 }
+/**
+ * Supabaseでルーム参加者とGM権限を毎回再確認し、署名してWorkerを呼び出す。
+ * ブラウザから渡されたauth情報は一切使用しない。
+ */
+function worker_call(string $action, string $roomId, array $u, array $payload=[]): array {
+    global $config;
+    $workerUrl = trim((string)($config['worker_url'] ?? ''));
+    $secret = (string)($config['worker_secret'] ?? '');
+    $workerParts = parse_url($workerUrl);
+    if ($workerUrl === '' || !filter_var($workerUrl, FILTER_VALIDATE_URL) || ($workerParts['scheme'] ?? '') !== 'https' || strlen($secret) < 32) {
+        throw new RuntimeException('Cloudflare Workerの設定が未完了です。config.phpを確認してください。');
+    }
+    $room = room_row($roomId);
+    $memberRows = select_rows('coc_room_members', 'select=user_id&room_id=eq.'.rawurlencode($roomId));
+    $memberIds = array_values(array_unique(array_map(static fn($row) => (string)$row['user_id'], $memberRows)));
+    if (count($memberIds) < 1 || count($memberIds) > 10 || !in_array((string)$u['id'], $memberIds, true)) {
+        throw new RuntimeException('チャットルームの参加者情報を確認できません。');
+    }
+    $auth = [
+        'user_id' => (string)$u['id'],
+        'is_gm' => is_gm($room, $u),
+        'room_id' => $roomId,
+        'member_user_ids' => $memberIds,
+    ];
+    $body = array_merge($payload, [
+        'action' => $action,
+        'auth' => $auth,
+        'request_id' => sprintf('%04x%04x-%04x-4%03x-%04x-%04x%04x%04x', random_int(0,65535), random_int(0,65535), random_int(0,65535), random_int(0,4095), random_int(0,16383)|0x8000, random_int(0,65535), random_int(0,65535), random_int(0,65535)),
+    ]);
+    $bodyText = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    $timestamp = (string)round(microtime(true) * 1000);
+    $parts = parse_url($workerUrl);
+    $path = ($parts['path'] ?? '/') ?: '/';
+    $query = isset($parts['query']) ? '?'.$parts['query'] : '';
+    $signedText = implode("\n", [$timestamp, 'POST', $path.$query, $bodyText]);
+    $signature = hash_hmac('sha256', $signedText, $secret);
+    $ch = curl_init($workerUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/json', 'Accept: application/json',
+            'X-Coc-Timestamp: '.$timestamp, 'X-Coc-Signature: '.$signature,
+        ],
+        CURLOPT_POSTFIELDS => $bodyText,
+        CURLOPT_TIMEOUT => 25,
+        CURLOPT_CONNECTTIMEOUT => 10,
+    ]);
+    $response = curl_exec($ch);
+    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+    if ($response === false) throw new RuntimeException('Cloudflare Worker通信エラー: '.$error);
+    $decoded = json_decode($response, true);
+    if ($status < 200 || $status >= 300) {
+        $message = is_array($decoded) && isset($decoded['error']) ? (string)$decoded['error'] : 'チャットログ処理に失敗しました。';
+        throw new RuntimeException($message);
+    }
+    return ['status'=>$status, 'body'=>$response, 'json'=>is_array($decoded)?$decoded:null, 'content_type'=>'application/json'];
+}
+
 function api(): void {
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     $path=trim(parse_url($_SERVER['REQUEST_URI']??'/',PHP_URL_PATH),'/');
@@ -184,32 +245,50 @@ function api(): void {
     if (preg_match('#^rooms/([0-9a-f-]+)/messages$#',$path,$m)) {
         $roomId=$m[1]; $room=require_room_access($roomId,$u);
         if ($method==='GET') {
-            $msgs=select_rows('coc_messages','select=*&room_id=eq.'.$roomId.'&order=created_at.asc&limit=250');
-            $visible=[];
-            foreach($msgs as $msg) {
-                $allowed=$msg['channel_type']==='public'
-                    || ($msg['channel_type']==='gm' && is_gm($room,$u))
-                    || ($msg['channel_type']==='secret' && (in_array($u['id'],$msg['recipient_user_ids']??[],true) || $msg['sender_user_id']===$u['id']));
-                if ($allowed) $visible[]=$msg;
-            }
-            json_out(['messages'=>$visible,'room'=>$room]);
+            $result=worker_call('list',$roomId,$u);
+            json_out(['messages'=>$result['json']['messages']??[],'retention_choice'=>$result['json']['retention_choice']??null,'room'=>$room]);
         }
         if ($method==='POST') {
+            if (($room['status']??'active') !== 'active') json_out(['error'=>'終了済みのセッションには発言できません。'],409);
             $channel=$input['channel_type']??'public';
             if (!in_array($channel,['public','gm','secret'],true)) json_out(['error'=>'チャンネルが不正です。'],400);
             if ($channel==='gm' && !is_gm($room,$u)) json_out(['error'=>'GM専用です。'],403);
-            $recipients=$input['recipient_user_ids']??[];
-            if ($channel==='secret') {
-                if (!is_array($recipients) || !$recipients) json_out(['error'=>'秘匿先を指定してください。'],400);
-                foreach($recipients as $rid) if (!is_member($roomId,(string)$rid)) json_out(['error'=>'ルーム参加者以外は指定できません。'],400);
-                if (!in_array($u['id'],$recipients,true)) $recipients[]=$u['id'];
-            }
-            $body=safe_text($input['body']??'',4000);
-            if ($body==='') json_out(['error'=>'メッセージを入力してください。'],400);
-            $row=insert_row('coc_messages',['room_id'=>$roomId,'sender_user_id'=>$u['id'],'character_name'=>safe_text($input['character_name']??'',80),'channel_type'=>$channel,'recipient_user_ids'=>$recipients,'message_type'=>$input['message_type']??'text','body'=>$body]);
-            insert_row('coc_log_events',['room_id'=>$roomId,'actor_user_id'=>$u['id'],'event_type'=>'message','visibility'=>$channel==='public'?'public':($channel==='gm'?'gm':'secret'),'recipient_user_ids'=>$recipients,'event_data'=>['message_id'=>$row[0]['id'],'body'=>$body]]);
-            json_out(['message'=>$row[0]]);
+            $result=worker_call('send',$roomId,$u,[
+                'channel_type'=>$channel,
+                'recipient_user_ids'=>$input['recipient_user_ids']??[],
+                'message_type'=>$input['message_type']??'text',
+                'character_name'=>safe_text($input['character_name']??'',80),
+                'body'=>safe_text($input['body']??'',4000),
+            ]);
+            json_out(['message'=>$result['json']['message']??null]);
         }
+    }
+    if ($method==='POST' && preg_match('#^rooms/([0-9a-f-]+)/end-session$#',$path,$m)) {
+        $roomId=$m[1]; $room=require_room_access($roomId,$u);
+        if (!is_gm($room,$u)) json_out(['error'=>'現在のGMのみ終了できます。'],403);
+        if (($room['status']??'active') !== 'active') json_out(['error'=>'このセッションは既に終了しています。'],409);
+        $result=worker_call('end-session',$roomId,$u);
+        patch_rows('coc_rooms','id=eq.'.$roomId,['status'=>'ended','ended_at'=>gmdate('c')]);
+        audit($u,'room.end','room',$roomId);
+        json_out($result['json']??['ok'=>true]);
+    }
+    if ($method==='POST' && preg_match('#^rooms/([0-9a-f-]+)/retention$#',$path,$m)) {
+        $roomId=$m[1]; $room=require_room_access($roomId,$u);
+        if (!is_gm($room,$u)) json_out(['error'=>'現在のGMのみ操作できます。'],403);
+        $choice=$input['retention_choice']??'';
+        if (!in_array($choice,['keep','delete'],true)) json_out(['error'=>'保存方法が不正です。'],400);
+        $result=worker_call('set-retention',$roomId,$u,['retention_choice'=>$choice]);
+        patch_rows('coc_rooms','id=eq.'.$roomId,['retention_choice'=>$choice]);
+        audit($u,'room.retention_'.$choice,'room',$roomId);
+        json_out($result['json']??['ok'=>true]);
+    }
+    if ($method==='POST' && preg_match('#^rooms/([0-9a-f-]+)/delete-saved-log$#',$path,$m)) {
+        $roomId=$m[1]; $room=require_room_access($roomId,$u);
+        if (!is_gm($room,$u)) json_out(['error'=>'現在のGMのみ操作できます。'],403);
+        $result=worker_call('delete-saved-log',$roomId,$u);
+        patch_rows('coc_rooms','id=eq.'.$roomId,['retention_choice'=>'delete']);
+        audit($u,'room.log_delete','room',$roomId);
+        json_out($result['json']??['ok'=>true]);
     }
     if ($method==='GET' && $path==='characters') {
         $rows=select_rows('coc_characters','select=*&owner_user_id=eq.'.rawurlencode($u['id']).'&order=updated_at.desc');
@@ -239,17 +318,14 @@ function api(): void {
             json_out(['note'=>$row[0]]);
         }
     }
-    if (preg_match('#^rooms/([0-9a-f-]+)/logs\\.txt$#',$path,$m) && $method==='GET') {
+    if (preg_match('#^rooms/([0-9a-f-]+)/logs\.txt$#',$path,$m) && $method==='GET') {
         $roomId=$m[1]; $room=require_room_access($roomId,$u);
-        $events=select_rows('coc_log_events','select=*&room_id=eq.'.$roomId.'&order=created_at.asc&limit=5000');
-        $lines=[];
-        foreach($events as $e) {
-            $allowed=$e['visibility']==='public' || ($e['visibility']==='gm' && is_gm($room,$u)) || ($e['visibility']==='secret' && ($e['actor_user_id']===$u['id'] || in_array($u['id'],$e['recipient_user_ids']??[],true)));
-            if ($allowed) $lines[]='['.$e['created_at'].'] '.$e['event_type'].' '.json_encode($e['event_data'],JSON_UNESCAPED_UNICODE);
-        }
+        if (!is_gm($room,$u)) json_out(['error'=>'ログの出力はGM専用です。'],403);
+        $result=worker_call('export',$roomId,$u);
         header('Content-Type: text/plain; charset=utf-8');
         header('Content-Disposition: attachment; filename="coc-session-'.date('Ymd-His').'.txt"');
-        echo implode("\n",$lines); exit;
+        header('Cache-Control: no-store');
+        echo $result['body']; exit;
     }
     if ($method==='POST' && $path==='admin/users') {
         if (($u['role']??'')!=='admin') json_out(['error'=>'管理者専用です。'],403);
